@@ -1,138 +1,191 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <title>Red Button Challenge</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Red Button Challenge</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <style>
-    body {
-      margin: 0;
-      background: #e8dfcf; /* soft beige like image */
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-      font-family: Arial, sans-serif;
-      text-align: center;
-    }
+<style>
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:white;
+    text-align:center;
+}
 
-    h1 { margin-bottom: 10px; }
+h1{margin-top:20px;}
 
-    #score, #timer {
-      font-size: 20px;
-      margin: 5px;
-    }
+#countdown{
+    font-size:40px;
+    font-weight:bold;
+    margin-top:10px;
+}
 
-    /* 3D BUTTON WRAPPER */
-    .button-wrapper {
-      position: relative;
-      width: 200px;
-      height: 200px;
-      margin: 20px 0;
-    }
+#timer,#score{
+    font-size:22px;
+    margin:8px;
+}
 
-    /* Bottom depth layer */
-    .button-bottom {
-      position: absolute;
-      width: 200px;
-      height: 200px;
-      background: #b22222;
-      border-radius: 50%;
-      top: 12px;
-      left: 0;
-    }
+input{
+    padding:8px;
+    margin:10px;
+}
 
-    /* Top button layer */
-    .button-top {
-      position: absolute;
-      width: 200px;
-      height: 200px;
-      background: #ff3b3b;
-      border-radius: 50%;
-      top: 0;
-      left: 0;
-      cursor: pointer;
-      transition: top 0.05s ease;
-    }
+.button-wrapper{
+    position:relative;
+    width:200px;
+    height:200px;
+    margin:20px auto;
+}
 
-    /* Shadow */
-    .button-wrapper::after {
-      content: "";
-      position: absolute;
-      width: 220px;
-      height: 220px;
-      background: rgba(0,0,0,0.15);
-      border-radius: 50%;
-      top: 20px;
-      left: -10px;
-      z-index: -1;
-      filter: blur(8px);
-    }
+.button-bottom{
+    position:absolute;
+    width:200px;
+    height:200px;
+    background:#990000;
+    border-radius:50%;
+    top:12px;
+}
 
-    /* Press effect */
-    .button-top:active {
-      top: 10px;
-    }
+.button-top{
+    position:absolute;
+    width:200px;
+    height:200px;
+    background:radial-gradient(circle at 30% 30%, #ff4d4d, #cc0000);
+    border-radius:50%;
+    cursor:pointer;
+    transition:top 0.05s ease;
+}
 
-    #startBtn {
-      padding: 10px 20px;
-      cursor: pointer;
-    }
+.button-top:active{
+    top:10px;
+}
 
-  </style>
+.flash{
+    background:#ffe6e6 !important;
+}
+
+#leaderboard{
+    margin-top:20px;
+}
+</style>
 </head>
 
 <body>
 
-<h1>Red Button Challenge</h1>
+<h1>Press The Red Button!</h1>
+
+<div id="countdown"></div>
 <div id="timer">Time: 30</div>
 <div id="score">Score: 0</div>
 
+<input type="text" id="playerName" placeholder="Enter your name">
+
 <div class="button-wrapper">
-  <div class="button-bottom"></div>
-  <div class="button-top" id="button"></div>
+    <div class="button-bottom"></div>
+    <div class="button-top" id="button"></div>
 </div>
 
 <button id="startBtn">Start Game</button>
 
+<div id="leaderboard">
+    <h2>Top 5 Scores</h2>
+    <ol id="scoresList"></ol>
+</div>
+
+<audio id="clickSound">
+<source src="https://www.soundjay.com/button/sounds/button-16.mp3" type="audio/mpeg">
+</audio>
+
 <script>
-  let score = 0;
-  let timeLeft = 30;
-  let timer;
+let score=0;
+let timeLeft=30;
+let timer;
+let gameActive=false;
 
-  const button = document.getElementById("button");
-  const startBtn = document.getElementById("startBtn");
-  const scoreDisplay = document.getElementById("score");
-  const timerDisplay = document.getElementById("timer");
+const button=document.getElementById("button");
+const startBtn=document.getElementById("startBtn");
+const scoreDisplay=document.getElementById("score");
+const timerDisplay=document.getElementById("timer");
+const countdownDisplay=document.getElementById("countdown");
+const scoresList=document.getElementById("scoresList");
+const clickSound=document.getElementById("clickSound");
+const playerNameInput=document.getElementById("playerName");
 
-  function startGame() {
-    score = 0;
-    timeLeft = 30;
-    scoreDisplay.textContent = "Score: 0";
-    timerDisplay.textContent = "Time: 30";
-    startBtn.disabled = true;
+function loadLeaderboard(){
+    let scores=JSON.parse(localStorage.getItem("leaderboard"))||[];
+    scoresList.innerHTML="";
+    scores.slice(0,5).forEach(s=>{
+        let li=document.createElement("li");
+        li.textContent=s.name+" - "+s.score;
+        scoresList.appendChild(li);
+    });
+}
 
-    timer = setInterval(() => {
-      timeLeft--;
-      timerDisplay.textContent = "Time: " + timeLeft;
+function saveScore(name,score){
+    let scores=JSON.parse(localStorage.getItem("leaderboard"))||[];
+    scores.push({name:name,score:score});
+    scores.sort((a,b)=>b.score-a.score);
+    localStorage.setItem("leaderboard",JSON.stringify(scores));
+}
 
-      if (timeLeft <= 0) {
-        clearInterval(timer);
-        startBtn.disabled = false;
-        alert("Time's up! Your score: " + score);
-      }
-    }, 1000);
-  }
+function startCountdown(){
+    let count=3;
+    countdownDisplay.textContent=count;
+    let cd=setInterval(()=>{
+        count--;
+        if(count>0){
+            countdownDisplay.textContent=count;
+        }else if(count===0){
+            countdownDisplay.textContent="GO!";
+        }else{
+            clearInterval(cd);
+            countdownDisplay.textContent="";
+            startGame();
+        }
+    },1000);
+}
 
-  button.addEventListener("click", () => {
-    if (timeLeft > 0) {
-      score++;
-      scoreDisplay.textContent = "Score: " + score;
-    }
-  });
+function startGame(){
+    score=0;
+    timeLeft=30;
+    gameActive=true;
+    scoreDisplay.textContent="Score: 0";
+    timerDisplay.textContent="Time: 30";
+    startBtn.disabled=true;
 
-  startBtn.addEventListener("click", startGame);
+    timer=setInterval(()=>{
+        timeLeft--;
+        timerDisplay.textContent="Time: "+timeLeft;
+
+        if(timeLeft<=5){
+            document.body.classList.add("flash");
+        }
+
+        if(timeLeft<=0){
+            clearInterval(timer);
+            gameActive=false;
+            startBtn.disabled=false;
+            document.body.classList.remove("flash");
+
+            let name=playerNameInput.value||"Player";
+            saveScore(name,score);
+            loadLeaderboard();
+            alert("Time's up! Score: "+score);
+        }
+    },1000);
+}
+
+button.addEventListener("click",()=>{
+    if(!gameActive) return;
+    score++;
+    scoreDisplay.textContent="Score: "+score;
+    clickSound.currentTime=0;
+    clickSound.play();
+});
+
+startBtn.addEventListener("click",startCountdown);
+
+loadLeaderboard();
 </script>
 
 </body>
